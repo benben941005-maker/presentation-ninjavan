@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ninja Co-Pilot — Capstone Video Presentation</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;900&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  :root {
+    --red: #D62B31;
+    --orange: #FF6B35;
+    --navy: #0F0F1A;
+    --card: #16213E;
+    --panel: #1A1A2E;
+    --green: #00C896;
+    --blue: #4FC3F7;
+    --white: #FFFFFF;
+    --muted: #8892B0;
+    --light: #CCD6F6;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #000;
+    font-family: 'Inter', sans-serif;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ── Presentation container ── */
+  #pres-wrap {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    background: var(--navy);
+  }
+
+  /* ── Slides ── */
+  .slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.7s ease;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .slide.active {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  /* ── Controls bar ── */
+  #controls {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: 56px;
+    background: rgba(10,10,20,0.95);
+    border-top: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    z-index: 1000;
+    gap: 12px;
+  }
+  #controls button {
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: var(--white);
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    font-family: 'Inter', sans-serif;
+    transition: background 0.2s;
+  }
+  #controls button:hover { background: var(--red); }
+  #controls button.active-btn { background: var(--red); }
+
+  #progress-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  #progress-bar {
+    flex: 1;
+    height: 4px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 2px;
+    cursor: pointer;
+    position: relative;
+  }
+  #progress-fill {
+    height: 100%;
+    background: var(--red);
+    border-radius: 2px;
+    transition: width 0.3s linear;
+    width: 0%;
+  }
+  #slide-counter {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    min-width: 60px;
+    text-align: center;
+  }
+  #timer-display {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    min-width: 45px;
+    text-align: right;
+  }
+
+  /* ── Subtitle bar ── */
+  #subtitle-bar {
+    position: fixed;
+    bottom: 56px; left: 0; right: 0;
+    background: rgba(0,0,0,0.82);
+    padding: 10px 40px;
+    text-align: center;
+    font-size: clamp(13px, 1.6vw, 16px);
+    color: var(--light);
+    line-height: 1.5;
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.3s;
+    z-index: 999;
+    border-top: 1px solid rgba(255,255,255,0.05);
+  }
+  #subtitle-bar span { max-width: 900px; display: block; }
+
+  /* ─────────────────────────────────────────────
+     SHARED LAYOUT COMPONENTS
+  ───────────────────────────────────────────── */
+  .top-bar {
+    height: 52px;
+    background: var(--panel);
+    display: flex;
+    align-items: center;
+    padding: 0 32px;
+    gap: 12px;
+    border-bottom: 2px solid var(--red);
+    flex-shrink: 0;
+  }
+  .top-bar .tag {
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+  .top-bar .dot {
+    width: 8px; height: 8px;
+    background: var(--red);
+    border-radius: 50%;
+  }
+  .slide-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 32px 48px 100px;
+    overflow: hidden;
+  }
+  .slide-title {
+    font-size: clamp(28px, 4.5vw, 52px);
+    font-weight: 900;
+    color: var(--white);
+    line-height: 1.05;
+    margin-bottom: 8px;
+  }
+  .slide-subtitle {
+    font-size: clamp(14px, 1.8vw, 18px);
+    color: var(--orange);
+    font-style: italic;
+    margin-bottom: 28px;
+    font-weight: 400;
+  }
+
+  /* Cards */
+  .cards-row {
+    display: flex;
+    gap: 16px;
+    flex: 1;
+  }
+  .card {
+    flex: 1;
+    background: var(--card);
+    border-radius: 10px;
+    padding: 20px;
+    border: 1px solid rgba(255,255,255,0.06);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    animation: fadeUp 0.6s ease both;
+  }
+  .card.red-border { border-top: 3px solid var(--red); }
+  .card.green-border { border-top: 3px solid var(--green); }
+  .card.orange-border { border-top: 3px solid var(--orange); }
+  .card.blue-border { border-top: 3px solid var(--blue); }
+  .card-icon { font-size: 28px; margin-bottom: 4px; }
+  .card-title { font-size: clamp(13px, 1.4vw, 16px); font-weight: 700; color: var(--orange); }
+  .card-body { font-size: clamp(11px, 1.2vw, 13px); color: var(--muted); line-height: 1.5; }
+
+  /* Feature rows */
+  .feature-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .feature-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    background: var(--card);
+    border-radius: 8px;
+    padding: 14px 16px;
+    animation: fadeUp 0.5s ease both;
+  }
+  .feat-icon {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .feat-text h4 { font-size: 14px; font-weight: 700; color: var(--white); }
+  .feat-text p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* Stat cards */
+  .stat-row {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 24px;
+  }
+  .stat-card {
+    flex: 1;
+    background: var(--card);
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+    border-top: 3px solid var(--red);
+    animation: fadeUp 0.5s ease both;
+  }
+  .stat-num {
+    font-size: clamp(48px, 7vw, 80px);
+    font-weight: 900;
+    line-height: 1;
+  }
+  .stat-label { font-size: 14px; font-weight: 700; color: var(--white); margin-top: 6px; }
+  .stat-sub { font-size: 10px; color: var(--muted); margin-top: 4px; }
+
+  /* Two-column layout */
+  .two-col {
+    display: flex;
+    gap: 24px;
+    flex: 1;
+    overflow: hidden;
+  }
+  .col { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+
+  /* Phase cards */
+  .phase-card {
+    flex: 1;
+    background: var(--card);
+    border-radius: 10px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    animation: fadeUp 0.6s ease both;
+  }
+  .phase-tag {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .phase-title { font-size: 20px; font-weight: 900; color: var(--white); }
+  .phase-item { font-size: 13px; color: var(--muted); padding-left: 12px; border-left: 2px solid; margin-top: 2px; }
+
+  /* Arch layers */
+  .arch-layer {
+    border-radius: 8px;
+    border: 1.5px solid;
+    padding: 14px 18px;
+    margin-bottom: 8px;
+    animation: fadeLeft 0.5s ease both;
+  }
+  .arch-layer-title { font-size: 13px; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+  .arch-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip {
+    background: rgba(255,255,255,0.06);
+    border-radius: 4px;
+    padding: 4px 10px;
+    font-size: 11px;
+    color: var(--light);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* Tech rows */
+  .tech-row {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    margin-bottom: 10px;
+    animation: fadeLeft 0.4s ease both;
+  }
+  .tech-label {
+    width: 110px;
+    background: var(--panel);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    flex-shrink: 0;
+    padding: 8px;
+    text-align: center;
+  }
+  .tech-items { display: flex; gap: 8px; flex: 1; }
+  .tech-item {
+    flex: 1;
+    background: var(--card);
+    border-radius: 6px;
+    padding: 10px 14px;
+    border-left: 3px solid var(--red);
+  }
+  .tech-item-name { font-size: 13px; font-weight: 700; color: var(--white); }
+  .tech-item-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* OCR flow */
+  .flow-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+  }
+  .flow-step {
+    flex: 1;
+    background: var(--card);
+    border-radius: 10px;
+    padding: 18px 12px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    animation: fadeUp 0.5s ease both;
+  }
+  .flow-icon-circle {
+    width: 60px; height: 60px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px;
+    margin: 0 auto;
+  }
+  .flow-step h4 { font-size: 13px; font-weight: 700; color: var(--white); }
+  .flow-step p { font-size: 11px; color: var(--muted); line-height: 1.4; }
+  .flow-arrow { font-size: 22px; color: var(--orange); flex-shrink: 0; }
+
+  /* Chat bubbles */
+  .chat-wrap { display: flex; flex-direction: column; gap: 8px; }
+  .bubble {
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.4;
+    max-width: 85%;
+    animation: fadeUp 0.4s ease both;
+  }
+  .bubble.user { background: var(--red); color: var(--white); align-self: flex-end; border-bottom-right-radius: 2px; }
+  .bubble.ai   { background: var(--card); color: var(--light); align-self: flex-start; border-bottom-left-radius: 2px; border: 1px solid rgba(255,255,255,0.08); }
+
+  /* Bottom stat strip */
+  .stat-strip {
+    background: var(--red);
+    padding: 10px 48px;
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: clamp(10px, 1.2vw, 13px);
+    font-weight: 700;
+    color: var(--white);
+    flex-wrap: wrap;
+  }
+
+  /* Checklist */
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: clamp(12px, 1.4vw, 15px);
+    color: var(--light);
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    animation: fadeLeft 0.4s ease both;
+  }
+  .check-icon { font-size: 18px; flex-shrink: 0; }
+
+  /* Phone mockup */
+  .phone {
+    width: 180px;
+    background: var(--card);
+    border-radius: 20px;
+    border: 2px solid var(--red);
+    overflow: hidden;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .phone-top { background: var(--panel); padding: 8px; text-align: center; }
+  .phone-pill { width: 50px; height: 6px; background: rgba(255,255,255,0.15); border-radius: 3px; margin: 0 auto 6px; }
+  .phone-title { font-size: 9px; font-weight: 700; color: var(--red); }
+  .phone-body { padding: 8px; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  .phone-map { background: var(--panel); border-radius: 6px; height: 80px; display: flex; align-items: center; justify-content: center; font-size: 36px; }
+  .phone-btn { background: var(--red); border-radius: 6px; padding: 6px; text-align: center; font-size: 9px; color: var(--white); font-weight: 700; }
+  .phone-btn2 { background: transparent; border: 1px solid var(--green); border-radius: 6px; padding: 6px; text-align: center; font-size: 9px; color: var(--green); font-weight: 700; }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeLeft {
+    from { opacity: 0; transform: translateX(-20px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+  @keyframes scanLine {
+    0%   { top: 10%; }
+    100% { top: 90%; }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+
+  /* ─── SLIDE 1: Title ─────────────────────────── */
+  #s1 {
+    flex-direction: row;
+  }
+  #s1 .left-panel {
+    width: 38%;
+    background: var(--red);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  #s1 .left-panel::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 30% 70%, rgba(255,107,53,0.3) 0%, transparent 60%);
+  }
+  #s1 .orange-bar {
+    position: absolute;
+    right: 0; top: 0; bottom: 0;
+    width: 12px;
+    background: var(--orange);
+  }
+  #s1 .brand { font-size: 13px; font-weight: 900; letter-spacing: 5px; color: rgba(255,255,255,0.9); text-transform: uppercase; margin-bottom: 8px; }
+  #s1 .brand-sub { font-size: 9px; letter-spacing: 3px; color: rgba(255,255,255,0.6); text-transform: uppercase; margin-bottom: 32px; }
+  #s1 .truck-art {
+    font-size: 80px;
+    animation: float 4s ease-in-out infinite;
+    filter: drop-shadow(0 8px 24px rgba(0,0,0,0.4));
+    margin-bottom: 24px;
+  }
+  #s1 .left-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+  }
+  #s1 .left-tag {
+    background: rgba(255,255,255,0.15);
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 9px;
+    color: var(--white);
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+  #s1 .right-panel {
+    flex: 1;
+    background: var(--navy);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 48px 52px 120px;
+    gap: 12px;
+    position: relative;
+    overflow: hidden;
+  }
+  #s1 .right-panel::after {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 300px; height: 300px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(214,43,49,0.08) 0%, transparent 70%);
+  }
+  #s1 .main-title { font-size: clamp(36px, 5.5vw, 64px); font-weight: 900; color: var(--white); line-height: 1; animation: fadeLeft 0.8s ease both; }
+  #s1 .main-sub { font-size: clamp(16px, 2vw, 22px); color: var(--orange); font-style: italic; animation: fadeLeft 0.8s 0.2s ease both; }
+  #s1 .desc { font-size: clamp(12px, 1.4vw, 15px); color: var(--muted); max-width: 480px; line-height: 1.6; animation: fadeLeft 0.8s 0.4s ease both; }
+  #s1 .pills { display: flex; gap: 8px; flex-wrap: wrap; animation: fadeLeft 0.8s 0.6s ease both; }
+  #s1 .pill { background: var(--red); color: var(--white); padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+  #s1 .deploy { font-size: 12px; color: var(--muted); animation: fadeLeft 0.8s 0.8s ease both; }
+
+  /* ─── SLIDE 2: Problem ──────────────────────── */
+  #s2 { flex-direction: column; }
+
+  /* ─── SLIDE 3: Solution ─────────────────────── */
+  #s3 .slide-body { flex-direction: row; gap: 32px; align-items: flex-start; }
+
+  /* ─── SLIDE 7: Architecture ─────────────────── */
+  #s7 .arch-arrow { text-align: center; font-size: 20px; color: var(--muted); margin: 2px 0; }
+
+  /* ─── SLIDE 10: Future ──────────────────────── */
+  #s10 .phase-arrow { display: flex; align-items: center; justify-content: center; font-size: 24px; color: var(--orange); flex-shrink: 0; }
+
+  /* ─── SLIDE 11: Thank you ───────────────────── */
+  #s11 { flex-direction: row; }
+  #s11 .left-panel {
+    width: 38%;
+    background: var(--red);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 24px;
+  }
+  #s11 .right-panel {
+    flex: 1;
+    background: var(--navy);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 48px 52px 120px;
+    gap: 16px;
+  }
+  #s11 .ty-title { font-size: clamp(48px, 7vw, 80px); font-weight: 900; color: var(--white); line-height: 1; animation: fadeUp 0.8s ease both; }
+  #s11 .ty-sub { font-size: 22px; color: var(--orange); font-style: italic; animation: fadeUp 0.8s 0.2s ease both; }
+  #s11 .recap-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; animation: fadeUp 0.8s 0.4s ease both; }
+  #s11 .recap-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--light); }
+  #s11 .recap-dot { width: 28px; height: 28px; background: var(--red); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+  #s11 .footer-bar { background: var(--panel); border-radius: 8px; padding: 10px 16px; font-size: 11px; color: var(--muted); text-align: center; animation: fadeUp 0.8s 0.6s ease both; }
+
+  /* ─── AI-generated image frames ─────────────── */
+  .ai-image-frame {
+    border-radius: 12px;
+    overflow: hidden;
+    position: relative;
+    background: var(--card);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .ai-image-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.85;
+  }
+  .ai-image-frame .img-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(15,15,26,0.7) 0%, transparent 50%);
+  }
+  .ai-image-label {
+    position: absolute;
+    bottom: 8px;
+    left: 10px;
+    font-size: 10px;
+    color: rgba(255,255,255,0.5);
+    font-style: italic;
+  }
+
+  /* Unsplash generated backgrounds for slides */
+  .bg-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .slide > * { position: relative; z-index: 1; }
+</style>
+</head>
+<body>
+<div id="pres-wrap">
+
+  <!-- ══════════════════════════════════════════
+       SLIDE 1 — TITLE
+  ═══════════════════════════════════════════ -->
+  <div class="slide active" id="s1">
+    <div class="left-panel">
+      <div class="orange-bar"></div>
+      <div class="brand">Ninja Van</div>
+      <div class="brand-sub">Capstone Project 2025</div>
+      <div class="truck-art">🚚</div>
+      <div class="left-tags">
+        <span class="left-tag">Voice AI</span>
+        <span class="left-tag">Parcel OCR</span>
+        <span class="left-tag">Navigation</span>
+        <span class="left-tag">Claude AI</span>
+        <span class="left-tag">GCP</span>
+      </div>
+    </div>
+    <div class="right-panel">
+      <div class="main-title">Ninja Co-Pilot</div>
+      <div class="main-sub">AI Senior Driver Copilot</div>
+      <div class="desc">Transforming last-mile delivery in Singapore with Generative AI, Computer Vision &amp; Voice AI — deployed on Google Cloud Run.</div>
+      <div class="pills">
+        <span class="pill">🎙 Voice AI</span>
+        <span class="pill">📦 Parcel OCR</span>
+        <span class="pill">🗺 Navigation</span>
+        <span class="pill">🤖 Claude AI</span>
+      </div>
+      <div class="deploy">🚀 &nbsp;Deployed on Google Cloud Run &nbsp;·&nbsp; CI/CD via GitHub Actions</div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SLIDE 2 — CHALLENGE
+  ═══════════════════════════════════════════ -->
+  <div class="slide" id="s2">
+    <div class="top-bar">
+      <div class="dot"></div>
+      <div class="tag">The Challenge</div>
+    </div>
+    <div class="slide-body" style="padding-bottom:110px;">
+      <div style="position:relative; margin-bottom:16px;">
+        <!-- Unsplash: Singapore delivery driver -->
+        <div class="ai-image-frame" style="height:160px; width:100%;">
+          <img src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200&q=80&auto=format" alt="delivery logistics" loading="lazy">
+          <div class="img-overlay"></div>
+          <div style="position:absolute; left:24px; bottom:20px;">
+            <div class="slide-title" style="color:#fff; text-shadow:0 2px 12px rgba(0,0,0,0.8);">Last-Mile Delivery Is Hard</div>
+            <div class="slide-subtitle">Singapore drivers face 4 daily pain points with zero digital support</div>
+          </div>
+        </div>
+      </div>
+      <div class="cards-row" style="flex:1; min-height:0;">
+        <div class="card red-border" style="animation-delay:0.1s">
+          <div class="card-icon">🗺️</div>
+          <div class="card-title">Manual Navigation</div>
+          <div class="card-body">Drivers manually search HDB addresses, wasting 30% of shift time on complex postal codes.</div>
+        </div>
+        <div class="card red-border" style="animation-delay:0.2s">
+          <div class="card-icon">🚫</div>
+          <div class="card-title">No Hands-Free Help</div>
+          <div class="card-body">Drivers can't safely check instructions while driving. No voice AI assistant exists for them.</div>
+        </div>
+        <div class="card red-border" style="animation-delay:0.3s">
+          <div class="card-icon">📦</div>
+          <div class="card-title">Manual Parcel Scanning</div>
+          <div class="card-body">Manually reading and typing addresses is slow and error-prone — causing 15% failed deliveries.</div>
+        </div>
+        <div class="card red-border" style="animation-delay:0.4s">
+          <div class="card-icon">📵</div>
+          <div class="card-title">Poor Customer Comms</div>
+          <div class="card-body">ETA updates are inconsistent. Customers receive late or no notification of delivery status.</div>
+        </div>
+      </div>
+    </div>
+    <div class="stat-strip">
+      <span>🚚 2M+ parcels/day in Singapore</span>
+      <span>·</span>
+      <span>⏱ 30% driver time lost to navigation</span>
+      <span>·</span>
+      <span>📦 15% failed deliveries from address errors</span>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SLIDE 3 — SOLUTION
+  ═══════════════════════════════════════════ -->
+  <div class="slide" id="s3">
+    <div class="top-bar">
+      <div class="dot"></div>
+      <div class="tag">Our Solution</div>
+    </div>
+    <div class="slide-body" style="flex-direction:row; gap:32px; align-items:flex-start; padding-bottom:110px;">
+      <div style="flex:1; display:flex; flex-direction:column; gap:14px;">
+        <div>
+          <div class="slide-title">Meet Ninja Co-Pilot</div>
+          <div class="slide-subtitle">A mobile-first AI companion for every delivery shift</div>
+        </div>
+        <div class="feature-grid">
+          <div class="feature-item" style="animation-delay:0.1s">
+            <div class="feat-icon" style="background:rgba(214,43,49,0.2);">🎙</div>
+            <div class="feat-text"><h4>Voice AI</h4><p>Hands-free via Whisper STT</p></div>
+          </div>
+          <div class="feature-item" style="animation-delay:0.2s">
+            <div class="feat-icon" style="background:rgba(255,107,53,0.2);">📦</div>
+            <div class="feat-text"><h4>Parcel OCR</h4><p>Scan label → auto-fill address</p></div>
+          </div>
+          <div class="feature-item" style="animation-delay:0.3s">
+            <div class="feat-icon" style="background:rgba(0,200,150,0.2);">🗺</div>
+            <div class="feat-text"><h4>Smart Navigation</h4><p>OneMap + Google Places + OSRM</p></div>
+          </div>
+          <div class="feature-item" style="animation-delay:0.4s">
+            <div class="feat-icon" style="background:rgba(79,195,247,0.2);">🌦</div>
+            <div class="feat-text"><h4>Weather Alerts</h4><p>Real-time rain warnings</p></div>
+          </div>
+          <div class="feature-item" style="animation-delay:0.5s">
+            <div class="feat-icon" style="background:rgba(255,107,53,0.2);">🔔</div>
+            <div class="feat-text"><h4>Customer Notify</h4><p>Auto-generate ETA messages</p></div>
+          </div>
+          <div class="feature-item" style="animation-delay:0.6s">
+            <div class="feat-icon" style="background:rgba(0,200,150,0.2);">🤖</div>
+            <div class="feat-text"><h4>Claude AI Chat</h4><p>Contextual delivery guidance</p></div>
+          </div>
+        </div>
+      </div>
+      <!-- Phone mockup + image -->
+      <div style="display:flex; flex-direction:column; gap:12px; align-items:center; padding-top:8px;">
+        <div class="ai-image-frame" style="width:200px; height:130px; border-radius:10px;">
+          <img src="https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=400&q=80&auto=format" alt="mobile app interface" loading="lazy">
+          <div class="img-overlay"></div>
+        </div>
+        <div class="phone">
+          <div class="phone-top">
+            <div class="phone-pill"></div>
+            <div class="phone-title">Ninja Co-Pilot</div>
+          </div>
+          <div class="phone-body">
+            <div style="background:var(--panel); border-radius:4px; padding:4px 8px; font-size:8px; color:#00C896;">📍 Block 123 Ang Mo Kio</div>
+            <div class="phone-map">🗺️</div>
+            <div class="phone-btn">🎙 Voice Command</div>
+            <div class="phone-btn2">📦 Scan Label</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SLIDE 4 — CLAUDE AI + VOICE
+  ═══════════════════════════════════════════ -->
+  <div class="slide" id="s4">
+    <div class="top-bar">
+      <div class="dot"></div>
+      <div class="tag">Feature 01 &amp; 02</div>
+    </div>
+    <div class="slide-body" style="padding-bottom:110px;">
+      <div class="two-col">
+        <!-- Left: Claude -->
+        <div class="col" style="background:var(--panel); border-radius:10px; padding:20px;">
+          <div style="display:flex; align-items:center; gap:12px; margin-bottom:4px;">
+            <div style="font-size:32px;">🤖</div>
+            <div>
+              <div style="font-size:20px; font-weight:900; color:var(--white);">Claude AI</div>
+              <div style="font-size:13px; color:var(--orange);">Driver Assistant</div>
+            </div>
+          </div>
+          <div style="font-size:12px; color:var(--muted); margin-bottom:12px;">Powered by Anthropic Claude — natural language delivery guidance, 80-token GPS-style replies.</div>
+          <div class="ai-image-frame" style="height:80px; border-radius:8px; margin-bottom:10px;">
+            <img src="https://images.unsplash.com/photo-1677442136019-21780ecad995?w=600&q=80&auto=format" alt="AI assistant interface" loading="lazy">
+            <div class="img-overlay"></div>
+          </div>
+          <div class="chat-wrap">
+            <div class="bubble user" style="animation-delay:0.2s">Customer not home, what do I do?</div>
+            <div class="bubble ai" style="animation-delay:0.4s">Leave at door, take photo, SMS customer with proof.</div>
+            <div class="bubble user" style="animation-delay:0.6s">Best way into Block 456 Yishun?</div>
+            <div class="bubble ai" style="animation-delay:0.8s">Yishun Ring Rd, lift lobby B, level 12.</div>
+          </div>
+          <div style="font-size:10px; color:var(--muted); margin-top:8px; font-style:italic;">max_tokens: 80 · GPS-style concise replies</div>
+        </div>
+        <!-- Right: Voice -->
+        <div class="col" style="background:var(--card); border-radius:10px; padding:20px;">
+          <div style="display:flex; align-items:center; gap:12px; margin-bottom:4px;">
+            <div style="font-size:32px;">🎙</div>
+            <div>
+              <div style="font-size:20px; font-weight:900; color:var(--white);">Voice AI</div>
+              <div style="font-size:13px; color:var(--orange);">Whisper STT</div>
+            </div>
+          </div>
+          <div style="font-size:12px; color:var(--muted); margin-bottom:12px;">Hands-free commands — drivers speak, Ninja Co-Pilot listens.</div>
+          <div class="ai-image-frame" style="height:80px; border-radius:8px; margin-bottom:12px;">
+            <img src="https://images.unsplash.com/photo-1589254066213-a0c9dc853511?w=600&q=80&auto=format" alt="voice interface" loading="lazy">
+            <div class="img-overlay"></div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <div style="background:var(--navy); border-radius:6px; padding:10px 14px; border-left:3px solid var(--red); font-size:12px; color:var(--light); animation:fadeLeft 0.4s 0.1s ease both;">1. &nbsp;🎙 Driver speaks</div>
+            <div style="background:var(--panel); border-radius:6px; padding:10px 14px; border-left:3px solid var(--orange); font-size:12px; color:var(--light); animation:fadeLeft 0.4s 0.2s ease both;">2. &nbsp;🔊 Audio captured (WebM)</div>
+            <div style="background:var(--navy); border-radius:6px; padding:10px 14px; border-left:3px solid var(--green); font-size:12px; color:var(--light); animation:fadeLeft 0.4s 0.3s ease both;">3. &nbsp;📡 Whisper API transcribes</div>
+            <div style="background:var(--panel); border-radius:6px; padding:10px 14px; border-left:3px solid var(--blue); font-size:12px; color:var(--light); animation:fadeLeft 0.4s 0.4s ease both;">4. &nbsp;🤖 Claude responds</div>
+          </div>
+          <div style="font-size:10px; color:var(--muted); margin-top:8px; font-style:italic;">Supports: en / zh / ms / ta &nbsp;·&nbsp; WebM audio</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SLIDE 5 — PARCEL OCR
+  ═══════════════════════════════════════════ -->
+  <div class="slide" id="s5">
+    <div class="top-bar">
+      <div class="dot"></div>
+      <div class="tag">Feature 03</div>
+    </div>
+    <div class="slide-body" style="padding-bottom:110px;">
+      <div>
+        <div class="slide-title">Parcel Label OCR</div>
+        <div class="slide-subtitle">Take a photo → AI extracts address → auto-fills navigation</div>
+      </div>
+      <div class="ai-image-frame" style="height:100px; width:100%; border-radius:10px; margin-bottom:16px;">
+        <img src="https://images.unsplash.com/photo-1566576912321-d58ddd7a6088?w=1200&q=80&auto=format" alt="parcel logistics" loading="lazy">
+        <div class="img-overlay"></div>
+        <div style="position:absolute;left:24px;bottom:16px;font-size:14px;font-weight:700;color:#fff;">GPT-4 Vision reads any parcel label in under 2 seconds</div>
+      </div>
+      <div class="flow-row" style="flex:1;">
+        <div class="flow-step" style="animation-delay:0.1s">
+          <div class="flow-icon-circle" style="background:rgba(214,43,49,0.2);">📸</div>
+          <h4>Capture</h4>
+          <p>Driver photos<br>parcel label</p>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step" style="animation-delay:0.2s">
+          <div class="flow-icon-circle" style="background:rgba(255,107,53,0.2);">🔄</div>
+          <h4>Upload</h4>
+          <p>Image → Base64<br>sent to backend</p>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step" style="animation-delay:0.3s">
+          <div class="flow-icon-circle" style="background:rgba(0,200,150,0.2);">🤖</div>
+          <h4>GPT-4V</h4>
+          <p>Vision model<br>extracts fields</p>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step" style="animation-delay:0.4s">
+          <div class="flow-icon-circle" style="background:rgba(79,195,247,0.2);">🗺</div>
+          <h4>Navigate</h4>
+          <p>Address auto-fills<br>route planner</p>
+        </div>
+      </div>
+      <div style="background:var(--card); border:1px solid var(--green); border-radius:8px; padding:12px 18px; margin-top:14px;">
+        <span style="font-family:'JetBrains Mono',monospace; font-size:clamp(10px,1.2vw,13px); color:var(--green);">📦 &nbsp;OCR Output → &nbsp;{ "name": "John Tan", "address": "Blk 204 Ang Mo Kio Ave 1", "unit": "#12-34", "postal": "560204" }</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SLIDE 6 — NAVIGATION + WEATHER
+  ═══════════════════════════════════════════ -->
+  <div class="slide" id="s6">
+    <div class="top-bar">
+      <div class="dot"></div>
+      <div class="tag">Feature 04 &amp; 05</div>
+    </div>
+    <div class="slide-body" style="padding-bottom:110px;">
+      <div class="two-col">
+        <!-- Navigation -->
+        <div class="col" style="background:var(--panel); border-radius:10px; padding:20px;">
+          <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+            <div style="font-size:32px;">🗺</div>
+            <div>
+              <div style="font-size:20px; font-weight:900; color:var(--white);">Smart Navigation</div>
+              <div style="font-size:12px; color:var(--green);">Singapore-Optimised Routing</div>
+            </div>
+          </div>
+          <div class="ai-image-frame" style="height:80px; border-radius:8px; margin-bottom:12px;">
+            <img src="https://images.unsplash.com/photo-1508717272800-9fff97da7e8f?w=600&q=80&auto=format" alt="Singapore map" loading="lazy">
+            <div class="img-overlay"></div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            <div style="display:flex; justify-content:space-between; background:var(--card); padding:8px 12px; border-radius:6px; font-size:12px;">
+              <span style="font-weight:700; color:var(--green);">🗺 OneMap SG</span>
+              <span style="color:var(--muted);">Primary geocoder</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; background:var(--navy); padding:8px 12px; border-radius:6px; font-size:12px;">
+              <span style="font-weight:700; color:var(--orange);">📍 Google Places</span>
+              <span style="color:var(--muted);">POI search</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; background:var(--card); padding:8px 12px; border-radius:6px; font-size:12px;">
+              <span style="font-weight:700; color:var(--blue);">🔀 OSRM</span>
+              <span style="color:var(--muted);">Turn-by-turn routing</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; background:var(--navy); padding:8px 12px; border-radius:6px; font-size:12px;">
+              <span style="font-weight:700; color:var(--muted);">🌐 Nominatim</span>
+              <span style="color:var(--muted);">OSM fallback</span>
+            </div>
+          </div>
+        </div>
+        <!-- Weather + Notify -->
+        <div class="col" style="background:var(--card); border-radius:10px; padding:20px; gap:14px;">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <div style="font-size:32px;">🌧</div>
+            <div>
+              <div style="font-size:20px; font-weight:900; color:var(--white);">Weather &amp; Notifications</div>
+              <div style="font-size:12px; color:var(--orange);">Real-time alerts + auto ETA</div>
+            </div>
+          </div>
+          <div class="ai-image-frame" style="height:70px; border-radius:8px;">
+            <img src="https://images.unsplash.com/photo-1534088568595-a066f410bcda?w=600&q=80&auto=format" alt="rain Singapore" loading="lazy">
+            <div class="img-overlay"></div>
+          </div>
+          <!-- Rain alert -->
+          <div style="background:rgba(255,107,53,0.08); border:1.5px solid var(--orange); border-radius:8px; padding:12px 14px;">
+            <div style="font-size:12px; font-weight:700; color:var(--orange); margin-bottom:4px;">⚠️ Heavy Rain Alert</div>
+            <div style="font-size:11px; color:var(--light); line-height:1.5;">Thunderstorm detected near your route.<br>Shelter at Jurong East MRT (0.3km).</div>
+          </div>
+          <!-- ETA notification -->
+          <div style="background:rgba(0,200,150,0.06); border:1.5px solid var(--green); border-radius:8px; padding:12px 14px;">
+            <div style="font-size:12px; font-weight:700; color:var(--green); margin-bottom:4px;">🔔 Auto ETA Generated</div>
+            <div style="font-size:11px; color:var(--light); font-style:italic; line-height:1.5;">"Hi! Your Ninja Van parcel arrives in ~15 min. [Copy to WhatsApp]"</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SLIDE 7 — ARCHITECTURE
+  ═══════════════════════════════════════════ -->
+  <div class="slide" id="s7">
+    <div class="top-bar">
+      <div class="dot"></div>
+      <div class="tag">Architecture</div>
+    </div>
+    <div class="slide-body" style="padding-bottom:110px;">
+      <div>
+        <div class="slide-title">System Architecture</div>
+        <div class="slide-subtitle">3-layer design: Frontend → Flask Backend → AI &amp; External APIs</div>
+      </div>
+      <div style="flex:1; display:flex; flex-direction:column; gap:6px; justify-content:center;">
+        <!-- Layer 1 -->
+        <div class="arch-layer" style="border-color:var(--red); background:rgba(214,43,49,0.05); animation-delay:0.1s">
+          <div class="arch-layer-title" style="color:var(--red);">📱 &nbsp;Mobile Web Frontend &nbsp;<span style="font-size:10px; color:var(--muted); font-weight:400;">HTML5 + CSS3 + Vanilla JS — Camera &amp; Microphone access</span></div>
+          <div class="arch-chips">
+            <span class="chip">Single-page app</span><span class="chip">Camera API</span><span class="chip">Microphone API</span><span class="chip">REST client</span><span class="chip">Mobile-first</span>
+          </div>
+        </div>
+        <div class="arch-arrow">↕ REST API</div>
+        <!-- Layer 2 -->
+        <div class="arch-layer" style="border-color:var(--green); background:rgba(0,200,150,0.05); animation-delay:0.2s">
+          <div class="arch-layer-title" style="color:var(--green);">⚙️ &nbsp;Flask Backend (Python) &nbsp;<span style="font-size:10px; color:var(--muted); font-weight:400;">7 REST endpoints — single-file app</span></div>
+          <div class="arch-chips">
+            <span class="chip">/api/chat</span><span class="chip">/api/scan</span><span class="chip">/api/transcribe</span><span class="chip">/api/geocode</span><span class="chip">/api/route</span><span class="chip">/api/weather</span><span class="chip">/api/notify</span>
+          </div>
+        </div>
+        <div class="arch-arrow">↕</div>
+        <!-- Layer 3 -->
+        <div class="arch-layer" style="border-color:var(--orange); background:rgba(255,107,53,0.05); animation-delay:0.3s">
+          <div class="arch-layer-title" style="color:var(--orange);">🤖 &nbsp;AI &amp; External APIs</div>
+          <div class="arch-chips">
+            <span class="chip">Anthropic Claude</span><span class="chip">OpenAI GPT-4V</span><span class="chip">Whisper STT</span><span class="chip">OneMap SG</span><span class="chip">Google Places</span><span class="chip">WeatherAPI</span><span class="chip">OSRM</span>
+          </div>
+        </div>
+        <div class="arch-arrow">↕ Google Cloud Run</div>
+        <!-- Layer 4: DevOps -->
+        <div class="arch-layer" style="border-color:var(--blue); background:rgba(79,195,247,0.05); animation-delay:0.4s">
+          <div class="arch-layer-title" style="color:var(--blue);">☁️ &nbsp;Cloud Infrastructure &nbsp;<span style="font-size:10px; color:var(--muted); font-weight:400;">Docker → Cloud Run &nbsp;·&nbsp; GitHub Actions CI/CD</span></div>
+          <div class="arch-chips">
+            <span class="chip">Docker</span><span class="chip">Google Cloud Run</span><span class="chip">GitHub Actions</span><span class="chip">Gunicorn</span><span class="chip">Auto-scaling</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SLIDE 8 — TECH STACK
+  ═══════════════════════════════════════════ -->
+  <div class="slide" id="s8">
+    <div class="top-bar">
+      <div class="dot"></div>
+      <div class="tag">Tech Stack</div>
+    </div>
+    <div class="slide-body" style="padding-bottom:110px;">
+      <div>
+        <div class="slide-title">Built With</div>
+        <div class="slide-subtitle">Purpose-chosen tools for production-ready AI delivery infrastructure</div>
+      </div>
+      <div style="flex:1; display:flex; flex-direction:column; gap:10px; justify-content:center;">
+        <div class="tech-row" style="animation-delay:0.1s">
+          <div class="tech-label">AI / LLMs</div>
+          <div class="tech-items">
+            <div class="tech-item" style="border-left-color:var(--red);"><div class="tech-item-name">Anthropic Claude</div><div class="tech-item-sub">claude-sonnet-4-5</div></div>
+            <div class="tech-item" style="border-left-color:var(--green);"><div class="tech-item-name">OpenAI GPT-4V</div><div class="tech-item-sub">Vision OCR</div></div>
+            <div class="tech-item" style="border-left-color:var(--orange);"><div class="tech-item-name">Whisper STT</div><div class="tech-item-sub">Speech recognition</div></div>
+          </div>
+        </div>
+        <div class="tech-row" style="animation-delay:0.2s">
+          <div class="tech-label">Backend</div>
+          <div class="tech-items">
+            <div class="tech-item" style="border-left-color:var(--blue);"><div class="tech-item-name">Python Flask</div><div class="tech-item-sub">REST API server</div></div>
+            <div class="tech-item" style="border-left-color:var(--green);"><div class="tech-item-name">Gunicorn</div><div class="tech-item-sub">WSGI server</div></div>
+            <div class="tech-item" style="border-left-color:var(--muted);"><div class="tech-item-name">Requests</div><div class="tech-item-sub">HTTP client</div></div>
+          </div>
+        </div>
+        <div class="tech-row" style="animation-delay:0.3s">
+          <div class="tech-label">Maps &amp; Data</div>
+          <div class="tech-items">
+            <div class="tech-item" style="border-left-color:var(--orange);"><div class="tech-item-name">OneMap SG</div><div class="tech-item-sub">Geocoding</div></div>
+            <div class="tech-item" style="border-left-color:var(--red);"><div class="tech-item-name">Google Places</div><div class="tech-item-sub">POI search</div></div>
+            <div class="tech-item" style="border-left-color:var(--green);"><div class="tech-item-name">OSRM</div><div class="tech-item-sub">Open-source routing</div></div>
+          </div>
+        </div>
+        <div class="tech-row" style="animation-delay:0.4s">
+          <div class="tech-label">DevOps</div>
+          <div class="tech-items">
+            <div class="tech-item" style="border-left-color:var(--blue);"><div class="tech-item-name">Docker</div><div class="tech-item-sub">Containerisation</div></div>
+            <div class="tech-item" style="border-left-color:var(--red);"><div class="tech-item-name">Cloud Run</div><div class="tech-item-sub">Serverless hosting</div></div>
+            <div class="tech-item" style="border-left-color:var(--green);"><div class="tech-item-name">GitHub Actions</div><div class="tech-item-sub">CI/CD pipeline</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SLIDE 9 — HIGHLIGHTS
+  ═══════════════════════════════════════════ -->
+  <div class="slide" id="s9">
+    <div class="top-bar">
+      <div class="dot"></div>
+      <div class="tag">Demo &amp; Highlights</div>
+    </div>
+    <div class="slide-body" style="padding-bottom:110px;">
+      <div>
+        <div class="slide-title">What We Built</div>
+        <div class="slide-subtitle">A production-ready AI assistant deployed on Google Cloud Run</div>
+      </div>
+      <div class="stat-row">
+        <div class="stat-card" style="border-top-color:var(--red); animation-delay:0.1s;">
+          <div class="stat-num" style="color:var(--red);">6</div>
+          <div class="stat-label">AI-Powered Features</div>
+          <div class="stat-sub">Voice · OCR · Nav · Weather · Notify · Chat</div>
+        </div>
+        <div class="stat-card" style="border-top-color:var(--green); animation-delay:0.2s;">
+          <div class="stat-num" style="color:var(--green);">7</div>
+          <div class="stat-label">API Endpoints</div>
+          <div class="stat-sub">/chat /scan /transcribe /geocode /route /weather /notify</div>
+        </div>
+        <div class="stat-card" style="border-top-color:var(--orange); animation-delay:0.3s;">
+          <div class="stat-num" style="color:var(--orange);">3</div>
+          <div class="stat-label">AI Models</div>
+          <div class="stat-sub">Claude · GPT-4V · Whisper</div>
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:4px; flex:1; justify-content:center;">
+        <div class="check-item" style="animation-delay:0.1s"><span class="check-icon">✅</span><span>Single-file Flask app serving both API and static frontend</span></div>
+        <div class="check-item" style="animation-delay:0.2s"><span class="check-icon">✅</span><span>Multi-provider AI (Claude or OpenAI) switchable via environment variable</span></div>
+        <div class="check-item" style="animation-delay:0.3s"><span class="check-icon">✅</span><span>Dual geocoding with graceful fallback (OneMap → Nominatim)</span></div>
+        <div class="check-item" style="animation-delay:0.4s"><span class="check-icon">✅</span><span>Dockerised and deployed to Google Cloud Run</span></div>
+        <div class="check-item" style="animation-delay:0.5s"><span class="check-icon">✅</span><span>GitHub Actions CI/CD — push to main triggers auto-deploy</span></div>
+        <div class="check-item" style="animation-delay:0.6s"><span class="check-icon">✅</span><span>Mobile-first responsive UI — works on any smartphone</span></div>
+      </div>
+    </div>
+    <div class="stat-strip">🚀 &nbsp;Deployed &amp; Live on Google Cloud Run &nbsp;·&nbsp; Available for live demo</div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SLIDE 10 — FUTURE VISION
+  ═══════════════════════════════════════════ -->
+  <div class="slide" id="s10">
+    <div class="top-bar">
+      <div class="dot"></div>
+      <div class="tag">Future Vision</div>
+    </div>
+    <div class="slide-body" style="padding-bottom:110px;">
+      <div>
+        <div class="slide-title">From Driver Copilot →</div>
+        <div class="slide-title" style="font-size:clamp(22px,3.5vw,42px); margin-bottom:8px;">AI Logistics Control Tower</div>
+        <div class="slide-subtitle">A roadmap from personal assistant to enterprise platform</div>
+      </div>
+      <div class="ai-image-frame" style="height:90px; width:100%; border-radius:10px; margin-bottom:16px;">
+        <img src="https://images.unsplash.com/photo-1493946740644-2d8a1f1a6aff?w=1200&q=80&auto=format" alt="logistics control room" loading="lazy">
+        <div class="img-overlay"></div>
+      </div>
+      <div style="display:flex; gap:10px; flex:1; align-items:stretch;">
+        <div class="phase-card" style="border-top:3px solid var(--red); animation-delay:0.1s">
+          <div class="phase-tag" style="color:var(--red);">Phase 1 — Now</div>
+          <div class="phase-title">Driver Copilot</div>
+          <div class="phase-item" style="border-left-color:var(--red);">Voice + OCR</div>
+          <div class="phase-item" style="border-left-color:var(--red);">Navigation</div>
+          <div class="phase-item" style="border-left-color:var(--red);">Weather + Notify</div>
+          <div class="phase-item" style="border-left-color:var(--red);">Claude AI Chat</div>
+        </div>
+        <div class="phase-arrow">→</div>
+        <div class="phase-card" style="border-top:3px solid var(--orange); animation-delay:0.2s">
+          <div class="phase-tag" style="color:var(--orange);">Phase 2 — 6 Months</div>
+          <div class="phase-title">Fleet Intelligence</div>
+          <div class="phase-item" style="border-left-color:var(--orange);">Multi-driver view</div>
+          <div class="phase-item" style="border-left-color:var(--orange);">Route optimisation</div>
+          <div class="phase-item" style="border-left-color:var(--orange);">Anomaly detection</div>
+          <div class="phase-item" style="border-left-color:var(--orange);">Predictive ETAs</div>
+        </div>
+        <div class="phase-arrow">→</div>
+        <div class="phase-card" style="border-top:3px solid var(--green); animation-delay:0.3s">
+          <div class="phase-tag" style="color:var(--green);">Phase 3 — 12 Months</div>
+          <div class="phase-title">Control Tower</div>
+          <div class="phase-item" style="border-left-color:var(--green);">Demand forecasting</div>
+          <div class="phase-item" style="border-left-color:var(--green);">Warehouse agents</div>
+          <div class="phase-item" style="border-left-color:var(--green);">Customer support AI</div>
+          <div class="phase-item" style="border-left-color:var(--green);">Pricing optimisation</div>
+        </div>
+      </div>
+      <div style="font-size:12px; color:var(--muted); font-style:italic; margin-top:12px;">🎯 &nbsp;The driver copilot is the data-collection layer that makes everything else possible.</div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       SLIDE 11 — THANK YOU
+  ═══════════════════════════════════════════ -->
+  <div class="slide" id="s11">
+    <div class="left-panel">
+      <div style="font-size:13px; font-weight:900; letter-spacing:4px; color:rgba(255,255,255,0.9); text-transform:uppercase; margin-bottom:6px;">Ninja Van</div>
+      <div style="font-size:9px; letter-spacing:2px; color:rgba(255,255,255,0.6); text-transform:uppercase; margin-bottom:28px;">Capstone 2025</div>
+      <div style="font-size:72px; animation:float 4s ease-in-out infinite; margin-bottom:24px;">🚚</div>
+      <div style="font-size:12px; color:rgba(255,255,255,0.7); font-style:italic; text-align:center; margin-bottom:20px;">AI · Logistics · Innovation</div>
+      <div style="font-size:10px; color:rgba(255,255,255,0.6); text-align:center;">Built with:<br><strong style="color:var(--white);">Claude · GPT-4V · Whisper · OneMap · GCP</strong></div>
+    </div>
+    <div class="right-panel">
+      <div class="ty-title">Thank You!</div>
+      <div class="ty-sub">Questions &amp; Discussion</div>
+      <div class="recap-grid">
+        <div class="recap-item"><div class="recap-dot">🎙</div><span>Voice AI — hands-free commands</span></div>
+        <div class="recap-item"><div class="recap-dot">🌦</div><span>Weather &amp; Notifications</span></div>
+        <div class="recap-item"><div class="recap-dot">📦</div><span>Parcel OCR — instant extraction</span></div>
+        <div class="recap-item"><div class="recap-dot">🤖</div><span>Claude AI — delivery guidance</span></div>
+        <div class="recap-item"><div class="recap-dot">🗺</div><span>Smart Navigation — SG-optimised</span></div>
+        <div class="recap-item"><div class="recap-dot">☁️</div><span>Cloud-deployed — Docker + GCP</span></div>
+      </div>
+      <div class="footer-bar">github.com/ninja-copilot &nbsp;·&nbsp; Deployed on Google Cloud Run</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── Controls ──────────────────────────────────────────── -->
+<div id="controls">
+  <button id="btn-prev" onclick="changeSlide(-1)">◀ Prev</button>
+  <div id="progress-wrap">
+    <div id="progress-bar" onclick="seekSlide(event)">
+      <div id="progress-fill"></div>
+    </div>
+  </div>
+  <div id="slide-counter">1 / 11</div>
+  <button id="btn-auto" onclick="toggleAuto()" class="active-btn">⏸ Pause</button>
+  <button onclick="changeSlide(1)">Next ▶</button>
+  <div id="timer-display">0:00</div>
+</div>
+<div id="subtitle-bar"><span id="subtitle-text">Welcome to the Ninja Co-Pilot Capstone Presentation.</span></div>
+
+<script>
+  const TOTAL = 11;
+  let current = 0;
+  let autoPlay = true;
+  let timerId = null;
+  let subtitleIdx = 0;
+  let subtitleTimer = null;
+  let elapsed = 0;
+  let elapsedTimer = null;
+
+  // Script subtitles per slide
+  const scripts = [
+    [ // Slide 1
+      "Good morning everyone. Welcome to our capstone project presentation.",
+      "We built the Ninja Co-Pilot — an AI-powered delivery assistant for Ninja Van drivers in Singapore.",
+      "It combines Generative AI, Computer Vision, and Voice AI to transform last-mile delivery.",
+      "Deployed on Google Cloud Run with full CI/CD via GitHub Actions.",
+    ],
+    [ // Slide 2
+      "Let's start with the problem — last-mile delivery in Singapore is genuinely hard.",
+      "Drivers waste 30% of their shift on manual navigation across complex HDB blocks.",
+      "There's no hands-free voice assistant designed for delivery drivers.",
+      "Manual parcel scanning causes 15% failed deliveries due to address errors.",
+      "And poor customer communication leads to missed deliveries and support calls.",
+    ],
+    [ // Slide 3
+      "Meet Ninja Co-Pilot — a mobile-first AI companion for every delivery shift.",
+      "Six core features: Voice AI, Parcel OCR, Smart Navigation, Weather Alerts, Customer Notifications, and Claude AI Chat.",
+      "It runs as a mobile web app — no install required, accessible via any smartphone browser.",
+      "The phone mockup shows the clean, one-handed UI we designed for drivers on the go.",
+    ],
+    [ // Slide 4
+      "Feature one: Claude AI Driver Assistant — powered by Anthropic Claude.",
+      "Drivers ask anything in plain English and get GPS-style concise answers.",
+      "We cap responses at 80 tokens — short, actionable answers only, no essays.",
+      "Feature two: Voice AI via OpenAI Whisper — record, transcribe, respond, all hands-free.",
+      "Supports English, Mandarin, Malay, and Tamil — covering Ninja Van's full driver workforce.",
+    ],
+    [ // Slide 5
+      "Feature three: Parcel Label OCR using GPT-4 Vision.",
+      "Driver photographs the parcel label. Image is sent to our backend. GPT-4V extracts all fields.",
+      "Name, address, unit number, and postal code — all extracted in under two seconds.",
+      "The result automatically fills the navigation destination — zero manual typing required.",
+    ],
+    [ // Slide 6
+      "Features four and five: Smart Navigation and Weather plus Notifications.",
+      "Navigation uses a layered stack: OneMap Singapore primary, Google Places for POI, OSRM for routing.",
+      "If any API fails, we gracefully fall back to Nominatim — the system always stays functional.",
+      "Weather monitoring triggers automatic rain alerts with shelter suggestions.",
+      "And auto-generated ETA messages can be copied to WhatsApp in one tap.",
+    ],
+    [ // Slide 7
+      "Here's how everything fits together architecturally — three clean layers.",
+      "The frontend is a single HTML file — no frameworks, no build tools.",
+      "The Flask backend exposes seven REST endpoints covering all features.",
+      "Below that: seven external AI and data APIs, all orchestrated by the backend.",
+      "The whole system is containerised in Docker and deployed to Google Cloud Run.",
+    ],
+    [ // Slide 8
+      "The full tech stack — every tool chosen for a specific reason.",
+      "AI layer: Anthropic Claude for chat, GPT-4V for vision, Whisper for speech.",
+      "Backend: Python Flask with Gunicorn, all in a single file for deployment simplicity.",
+      "Maps: OneMap Singapore, Google Places, and OSRM for open-source routing.",
+      "DevOps: Docker, Google Cloud Run, and GitHub Actions for automated deployment.",
+    ],
+    [ // Slide 9
+      "Here's what we built — six AI-powered features, seven endpoints, three AI models.",
+      "A single Flask app serving both API and frontend — one Docker image, zero complexity.",
+      "Multi-provider AI switchable via environment variable — Claude or OpenAI, no code changes.",
+      "Mobile-first responsive UI — works on any smartphone, no app install required.",
+      "Deployed and live on Google Cloud Run — available for a live demo right now.",
+    ],
+    [ // Slide 10
+      "So where does this go? What we built is Phase One — the Driver Copilot.",
+      "Phase Two, six months out, is Fleet Intelligence — multi-driver dashboard, ML route optimisation.",
+      "Phase Three, at twelve months, is the full AI Logistics Control Tower.",
+      "Demand forecasting, warehouse agents, customer support AI, and pricing optimisation.",
+      "The driver copilot is the data-collection foundation that makes everything else possible.",
+    ],
+    [ // Slide 11
+      "And that brings us to the end of our presentation.",
+      "Ninja Co-Pilot is a fully deployed, production-ready AI assistant solving real pain points.",
+      "Voice AI, Parcel OCR, Smart Navigation, Weather Alerts, Notifications, and Claude AI.",
+      "The code is live on Google Cloud Run and the GitHub repository is available for review.",
+      "We're happy to take any questions. Thank you.",
+    ],
+  ];
+
+  // Slide display durations in ms
+  const durations = [7000, 9000, 8000, 10000, 8000, 9000, 9000, 8000, 9000, 9000, 8000];
+
+  function getSlideEl(i) {
+    return document.querySelectorAll('.slide')[i];
+  }
+
+  function showSlide(i) {
+    document.querySelectorAll('.slide').forEach((s, idx) => {
+      s.classList.toggle('active', idx === i);
+    });
+    current = i;
+    document.getElementById('slide-counter').textContent = `${i + 1} / ${TOTAL}`;
+    document.getElementById('progress-fill').style.width = `${((i) / (TOTAL - 1)) * 100}%`;
+    clearSubtitles();
+    startSubtitles(i);
+    scheduleNext();
+  }
+
+  function startSubtitles(slideIdx) {
+    const lines = scripts[slideIdx] || [];
+    subtitleIdx = 0;
+    showSubtitle(lines[0] || '');
+    const interval = Math.floor(durations[slideIdx] / lines.length);
+
+    subtitleTimer = setInterval(() => {
+      subtitleIdx++;
+      if (subtitleIdx < lines.length) {
+        showSubtitle(lines[subtitleIdx]);
+      }
+    }, interval);
+  }
+
+  function showSubtitle(text) {
+    const el = document.getElementById('subtitle-text');
+    el.style.opacity = '0';
+    setTimeout(() => {
+      el.textContent = text;
+      el.style.opacity = '1';
+    }, 200);
+    document.getElementById('subtitle-bar').style.transition = 'opacity 0.3s';
+  }
+
+  function clearSubtitles() {
+    clearInterval(subtitleTimer);
+  }
+
+  function scheduleNext() {
+    clearTimeout(timerId);
+    if (autoPlay && current < TOTAL - 1) {
+      timerId = setTimeout(() => {
+        showSlide(current + 1);
+      }, durations[current]);
+    }
+  }
+
+  function changeSlide(dir) {
+    const next = Math.max(0, Math.min(TOTAL - 1, current + dir));
+    showSlide(next);
+  }
+
+  function toggleAuto() {
+    autoPlay = !autoPlay;
+    const btn = document.getElementById('btn-auto');
+    if (autoPlay) {
+      btn.textContent = '⏸ Pause';
+      btn.classList.add('active-btn');
+      scheduleNext();
+    } else {
+      btn.textContent = '▶ Play';
+      btn.classList.remove('active-btn');
+      clearTimeout(timerId);
+    }
+  }
+
+  function seekSlide(e) {
+    const bar = document.getElementById('progress-bar');
+    const rect = bar.getBoundingClientRect();
+    const pct = (e.clientX - rect.left) / rect.width;
+    const idx = Math.round(pct * (TOTAL - 1));
+    showSlide(Math.max(0, Math.min(TOTAL - 1, idx)));
+  }
+
+  // Elapsed timer
+  elapsedTimer = setInterval(() => {
+    elapsed++;
+    const m = Math.floor(elapsed / 60);
+    const s = elapsed % 60;
+    document.getElementById('timer-display').textContent = `${m}:${s.toString().padStart(2, '0')}`;
+  }, 1000);
+
+  // Keyboard controls
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ') changeSlide(1);
+    if (e.key === 'ArrowLeft') changeSlide(-1);
+    if (e.key === 'p' || e.key === 'P') toggleAuto();
+  });
+
+  // Init
+  showSlide(0);
+</script>
+</body>
+</html>
